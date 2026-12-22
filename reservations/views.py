@@ -1,7 +1,15 @@
-from django.http import Http404, HttpResponse
+from dataclasses import asdict
+
+from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import render
 
-from .catalogue import MaterielIntrouvable, chercher, compter_par_categorie, filtrer
+from .catalogue import (
+    MATERIELS,
+    MaterielIntrouvable,
+    chercher,
+    compter_par_categorie,
+    filtrer,
+)
 
 
 def etat(request):
@@ -41,3 +49,17 @@ def fiche(request, reference):
     except MaterielIntrouvable:
         raise Http404("Matériel inconnu") from None
     return render(request, "reservations/materiel.html", {"materiel": materiel})
+
+
+def api_liste(request):
+    """Tout le catalogue, en JSON."""
+    return JsonResponse({"materiels": [asdict(materiel) for materiel in MATERIELS]})
+
+
+def api_detail(request, reference):
+    """Un matériel en JSON ; 404 en JSON si la référence est inconnue."""
+    try:
+        materiel = chercher(reference)
+    except MaterielIntrouvable:
+        return JsonResponse({"erreur": "Matériel inconnu"}, status=404)
+    return JsonResponse(asdict(materiel))
